@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.27.3](https://github.com/nais/grafana-apm-app/compare/nais-apm-app-v0.27.2...nais-apm-app-v0.27.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ci:** skip report publication when artifacts are missing ([#277](https://github.com/nais/grafana-apm-app/issues/277)) ([894d82a](https://github.com/nais/grafana-apm-app/commit/894d82abe7606ddf2e9ff82ac61c0c1c5055aa89))
+* default alert templates to notification policy routing ([#275](https://github.com/nais/grafana-apm-app/issues/275)) ([5421118](https://github.com/nais/grafana-apm-app/commit/542111866d768213dba04d87f88a5c4b08e55143))
+
 ## [0.27.2](https://github.com/nais/grafana-apm-app/compare/nais-apm-app-v0.27.1...nais-apm-app-v0.27.2) (2026-11-23)
 
 
