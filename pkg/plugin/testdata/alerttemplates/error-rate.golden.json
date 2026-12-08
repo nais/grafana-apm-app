@@ -3,6 +3,7 @@
   "name": "Error rate above 5% – my-svc (prod-gcp)",
   "condition": "C",
   "evaluateFor": "5m",
+  "manualRouting": false,
   "queries": [
     {
       "refId": "A",

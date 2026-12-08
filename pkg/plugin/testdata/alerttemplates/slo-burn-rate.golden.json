@@ -3,6 +3,7 @@
   "name": "Fast burn (14.4x) – SLO 99.9% – my-svc (prod-gcp)",
   "condition": "C",
   "evaluateFor": "2m",
+  "manualRouting": false,
   "queries": [
     {
       "refId": "A",

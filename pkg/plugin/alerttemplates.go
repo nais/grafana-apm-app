@@ -172,19 +172,20 @@ type alertFolder struct {
 }
 
 // ruleFormDefaults is the partial RuleFormValues we pre-fill. Grafana merges
-// it with its own form defaults, so anything omitted (evaluation group,
-// contact point, or a folder without an exact team match) is chosen in the editor.
+// it with its own form defaults, so anything omitted (evaluation group
+// or a folder without an exact team match) is chosen in the editor.
 type ruleFormDefaults struct {
-	Type         string          `json:"type"`
-	Name         string          `json:"name"`
-	Condition    string          `json:"condition"`
-	EvaluateFor  string          `json:"evaluateFor"`
-	NoDataState  string          `json:"noDataState,omitempty"`
-	ExecErrState string          `json:"execErrState,omitempty"`
-	Queries      []alertQuery    `json:"queries"`
-	Annotations  []alertKeyValue `json:"annotations"`
-	Labels       []alertKeyValue `json:"labels"`
-	Folder       *alertFolder    `json:"folder,omitempty"`
+	Type          string          `json:"type"`
+	Name          string          `json:"name"`
+	Condition     string          `json:"condition"`
+	EvaluateFor   string          `json:"evaluateFor"`
+	NoDataState   string          `json:"noDataState,omitempty"`
+	ExecErrState  string          `json:"execErrState,omitempty"`
+	ManualRouting bool            `json:"manualRouting"`
+	Queries       []alertQuery    `json:"queries"`
+	Annotations   []alertKeyValue `json:"annotations"`
+	Labels        []alertKeyValue `json:"labels"`
+	Folder        *alertFolder    `json:"folder,omitempty"`
 }
 
 // alertTemplateResponse is the resource endpoint payload.
