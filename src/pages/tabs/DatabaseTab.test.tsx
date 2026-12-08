@@ -75,7 +75,7 @@ const hikariRuntime: RuntimeResponse = {
 
 const renderTab = (props: Partial<React.ComponentProps<typeof DatabaseTab>> = {}) =>
   render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <DatabaseTab
         service="checkout"
         namespace="team-a"

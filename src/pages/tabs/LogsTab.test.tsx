@@ -55,7 +55,7 @@ jest.mock('./logs/PatternsPanel', () => ({
 
 const renderTab = (search = '', options: { clusterFilter?: string; clusterLabel?: string } = {}) =>
   render(
-    <MemoryRouter initialEntries={[`/${search}`]}>
+    <MemoryRouter initialEntries={[`/${search}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <LogsTab service="my-svc" namespace="team-a" logsUid="loki-uid" from="now-1h" to="now" {...options} />
     </MemoryRouter>
   );

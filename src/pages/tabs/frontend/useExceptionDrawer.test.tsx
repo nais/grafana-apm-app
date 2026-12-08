@@ -35,7 +35,7 @@ function renderWithRouter(initialEntries: string[]) {
   let lastSearch = '';
   const { result } = renderHook(() => useExceptionDrawerState('ns', 'svc'), {
     wrapper: ({ children }) => (
-      <MemoryRouter initialEntries={initialEntries}>
+      <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <LocationCapture onChange={(s) => (lastSearch = s)} />
         {children}
       </MemoryRouter>

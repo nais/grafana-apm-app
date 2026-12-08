@@ -43,7 +43,7 @@ function LocationDisplay() {
 
 function renderPanel(initialEntry = '/', environment = 'prod-gcp') {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
+    <MemoryRouter initialEntries={[initialEntry]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <SloPanel namespace="team-a" service="my-svc" environment={environment} />
       <LocationDisplay />
     </MemoryRouter>

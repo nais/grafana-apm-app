@@ -17,7 +17,7 @@ function LocationProbe() {
 
 function renderPanel() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <SessionsPanel namespace="ns" service="svc" />
       <LocationProbe />
     </MemoryRouter>

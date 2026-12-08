@@ -27,7 +27,8 @@ const operations: EndpointSummary[] = [
   },
 ];
 
-const renderWithRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const renderWithRouter = (ui: React.ReactElement) =>
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
 
 describe('QueryOperationsTable', () => {
   it('renders one row per operation with db system badge', () => {

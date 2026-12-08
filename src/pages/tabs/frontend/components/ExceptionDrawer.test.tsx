@@ -84,7 +84,10 @@ function lokiFetchImpl(options: any) {
 
 function renderDrawer(environment?: string) {
   return render(
-    <MemoryRouter initialEntries={['/?issueId=v1:abc123']}>
+    <MemoryRouter
+      initialEntries={['/?issueId=v1:abc123']}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <ExceptionDrawer
         hashes={['abc123']}
         service="my-app"
@@ -304,7 +307,10 @@ describe('user feedback section (M6)', () => {
 describe('server issues (#84)', () => {
   function renderServerDrawer(extraProps: Partial<React.ComponentProps<typeof ExceptionDrawer>> = {}) {
     return render(
-      <MemoryRouter initialEntries={['/?issueId=v1:server1']}>
+      <MemoryRouter
+        initialEntries={['/?issueId=v1:server1']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <ExceptionDrawer
           hashes={[]}
           source="server"

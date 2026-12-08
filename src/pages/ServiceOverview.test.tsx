@@ -95,7 +95,7 @@ function LocationSpy() {
 
 function renderPage(initialEntries: string[] = ['/services/team-a/my-svc']) {
   return render(
-    <MemoryRouter initialEntries={initialEntries}>
+    <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route
           path="/services/:namespace/:service"
