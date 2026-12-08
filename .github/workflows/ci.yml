@@ -288,8 +288,9 @@ jobs:
         run: docker compose down
 
   publish-report:
-    if: ${{ always() && !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ always() && !cancelled() && needs.playwright-tests.result != 'skipped' && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
+      actions: read
       contents: write
       id-token: write
       pull-requests: write
@@ -299,7 +300,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check for report artifacts
+        id: reports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          reports=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.expired == false and (.name | startswith("gf-playwright-report-"))) | .name')
+          if [ -n "$reports" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No Playwright report artifacts were produced; skipping report publication."
+          fi
       - name: Publish report
+        if: ${{ steps.reports.outputs.available == 'true' }}
         uses: grafana/plugin-actions/playwright-gh-pages/deploy-report-pages@dfa9631cf7a2077d75d1d374935813156a770419 # ratchet:grafana/plugin-actions/playwright-gh-pages/deploy-report-pages@deploy-report-pages/v1.1.2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
