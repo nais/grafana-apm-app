@@ -480,6 +480,31 @@ func TestAlertTemplateRequiresRoutingLabels(t *testing.T) {
 	}
 }
 
+func TestAlertTemplateUsesNotificationPolicies(t *testing.T) {
+	for kind := range alertTemplateKinds {
+		t.Run(kind, func(t *testing.T) {
+			target := fmt.Sprintf("/alert-templates/%s?namespace=team-a&service=my-svc&environment=prod-gcp&hash=abc123", kind)
+			resp := decodeAlertTemplate(t, serveAlertTemplate(t, newAlertTemplateApp(t), target))
+			assertURLEncoding(t, resp)
+
+			u, err := url.Parse(resp.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var defaults map[string]any
+			if err := json.Unmarshal([]byte(u.Query().Get("defaults")), &defaults); err != nil {
+				t.Fatal(err)
+			}
+			if manualRouting, ok := defaults["manualRouting"].(bool); !ok || manualRouting {
+				t.Errorf("URL defaults manualRouting = %v, want explicit false", defaults["manualRouting"])
+			}
+			if _, ok := defaults["contactPoints"]; ok {
+				t.Error("URL defaults must not select a contact point")
+			}
+		})
+	}
+}
+
 func TestAlertTemplateRoutingEnvironment(t *testing.T) {
 	tests := []struct {
 		name        string

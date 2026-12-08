@@ -80,8 +80,10 @@ rule that would miss the `team` + `env` notification route. The
 `format=prometheusrule` variant retains its existing optional parameters and
 routes through the team's own alerting setup instead.
 
-The template only opens Grafana's rule editor. Leave direct contact-point
-selection unset so notification policies apply, and check **Preview routing**
+The template only opens Grafana's rule editor. It explicitly sets
+`manualRouting=false` to select **Advanced** / **Use notification policy** under
+**Configure notifications**, overriding Grafana's remembered direct contact-point
+selection mode. No contact point is selected directly. Check **Preview routing**
 with `team=<slug>` and `env=<routing environment>` before saving. In NAV Cloud,
 `environment=prod` queries `k8s_cluster_name="prod"`, but its configured
 `alertRoutingEnvironments.prod=prod-gcp` emits `env=prod-gcp` for the Console

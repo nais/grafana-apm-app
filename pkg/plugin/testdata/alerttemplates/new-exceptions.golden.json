@@ -5,6 +5,7 @@
   "evaluateFor": "5m",
   "noDataState": "OK",
   "execErrState": "Error",
+  "manualRouting": false,
   "queries": [
     {
       "refId": "A",
