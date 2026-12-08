@@ -55,7 +55,7 @@ function lokiFetchImpl(options: any) {
 
 function renderDrawer() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ExceptionDrawer
         hashes={['abc123']}
         service="my-app"

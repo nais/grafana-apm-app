@@ -1,6 +1,10 @@
 // Jest setup provided by Grafana scaffolding
 import './.config/jest-setup';
 
+const getComputedStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = (element, pseudoElement) =>
+  getComputedStyle(element, pseudoElement === '::-webkit-scrollbar' ? undefined : pseudoElement);
+
 // Combobox from @grafana/ui calls canvas measureText for sizing.
 // The scaffolded getContext mock returns {} which lacks measureText.
 HTMLCanvasElement.prototype.getContext = () => ({

@@ -28,7 +28,7 @@ const getFrontendMetrics = client.getFrontendMetrics as jest.Mock;
 
 function renderTab() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <FrontendTab service="my-app" namespace="team-a" environment="prod" />
     </MemoryRouter>
   );

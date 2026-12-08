@@ -32,7 +32,7 @@ const PROMETHEUS_RULE = [
 
 function renderTab(initialEntries: string[] = ['/'], environment = 'prod-gcp', namespace = 'teamorders') {
   return render(
-    <MemoryRouter initialEntries={initialEntries}>
+    <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AlertsTab namespace={namespace} service="orders" environment={environment} />
     </MemoryRouter>
   );

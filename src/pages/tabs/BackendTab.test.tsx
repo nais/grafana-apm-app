@@ -61,7 +61,7 @@ const containerRuntime: RuntimeResponse = {
 
 const renderBackendTab = (props: Partial<React.ComponentProps<typeof BackendTab>> = {}) =>
   render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <BackendTab service="checkout" namespace="team-a" environment="prod" fromMs={1000} toMs={2000} {...props} />
     </MemoryRouter>
   );
@@ -128,7 +128,7 @@ describe('ServerTab (standalone, backward-compat)', () => {
     (getEndpoints as jest.Mock).mockResolvedValue({ ...emptyEndpoints, http: [httpEndpoint] });
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <ServerTab service="checkout" namespace="team-a" fromMs={1000} toMs={2000} environment="prod" />
       </MemoryRouter>
     );
@@ -147,7 +147,7 @@ describe('RuntimeTab (standalone, backward-compat)', () => {
     (getRuntimeMetrics as jest.Mock).mockResolvedValue(containerRuntime);
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <RuntimeTab service="checkout" namespace="team-a" environment="prod" fromMs={1000} toMs={2000} />
       </MemoryRouter>
     );

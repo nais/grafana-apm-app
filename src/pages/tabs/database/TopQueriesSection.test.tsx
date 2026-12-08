@@ -38,7 +38,7 @@ const baseResponse: TopQueriesResponse = {
 
 const renderSection = () =>
   render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <TopQueriesSection namespace="myns" service="mysvc" fromMs={1000} toMs={2000} tracesUid="tempo-uid" />
     </MemoryRouter>
   );

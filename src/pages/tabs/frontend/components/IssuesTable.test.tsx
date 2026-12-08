@@ -72,7 +72,7 @@ function LocationSpy() {
 
 function renderTable(props?: { compact?: boolean }) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <IssuesTable namespace="ns" service="svc" compact={props?.compact} />
       <LocationSpy />
     </MemoryRouter>
@@ -314,7 +314,10 @@ describe('IssuesTable faceted search (M6)', () => {
   it('renders a removable chip for an active facet and clears it on remove', async () => {
     getIssues.mockResolvedValue(mockIssuesWithFacets());
     render(
-      <MemoryRouter initialEntries={['/?issueVersion=1.3.0']}>
+      <MemoryRouter
+        initialEntries={['/?issueVersion=1.3.0']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <IssuesTable namespace="ns" service="svc" />
         <LocationSpy />
       </MemoryRouter>
@@ -335,7 +338,10 @@ describe('IssuesTable faceted search (M6)', () => {
   it('locks the source filter to browser (disabled) while a facet is active', async () => {
     getIssues.mockResolvedValue(mockIssuesWithFacets());
     render(
-      <MemoryRouter initialEntries={['/?issueBrowser=Chrome']}>
+      <MemoryRouter
+        initialEntries={['/?issueBrowser=Chrome']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <IssuesTable namespace="ns" service="svc" />
         <LocationSpy />
       </MemoryRouter>
@@ -408,7 +414,10 @@ describe('IssuesTable compact mode (#69 P6)', () => {
   it('"All issues →" switches the tab to issues while preserving other params', async () => {
     getIssues.mockResolvedValue(mockIssues(1));
     render(
-      <MemoryRouter initialEntries={['/?issueId=v1:aaaa&environment=prod-gcp']}>
+      <MemoryRouter
+        initialEntries={['/?issueId=v1:aaaa&environment=prod-gcp']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <IssuesTable namespace="ns" service="svc" compact />
         <LocationSpy />
       </MemoryRouter>

@@ -83,7 +83,7 @@ function Location() {
 
 function renderMetrics(initialEntry = '/services/team/app?tab=overview&environment=dev', service = 'app') {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
+    <MemoryRouter initialEntries={[initialEntry]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <FeaturedMetrics
         namespace="team"
         service={service}
@@ -175,7 +175,7 @@ describe('FeaturedMetrics', () => {
     sceneBuilder.mockClear();
     const entry = '/services/team/app?overviewMetric1=orders_total';
     const content = (metrics: CustomMetric[], environment?: string) => (
-      <MemoryRouter initialEntries={[entry]}>
+      <MemoryRouter initialEntries={[entry]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <FeaturedMetrics
           namespace="team"
           service="app"

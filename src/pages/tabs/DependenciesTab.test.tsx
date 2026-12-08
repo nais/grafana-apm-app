@@ -31,7 +31,8 @@ const mockDeps: DependencySummary[] = [
 ];
 
 // Wrap in MemoryRouter since useTableSort uses useSearchParams
-const renderWithRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const renderWithRouter = (ui: React.ReactElement) =>
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
 
 describe('DependenciesTab', () => {
   const noop = jest.fn();

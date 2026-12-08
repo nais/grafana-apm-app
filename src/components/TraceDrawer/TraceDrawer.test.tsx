@@ -75,7 +75,7 @@ const loaded = {
 
 const renderDrawer = (search: string, props: { logsUid?: string; clusterFilter?: string } = {}) =>
   render(
-    <MemoryRouter initialEntries={[`/${search}`]}>
+    <MemoryRouter initialEntries={[`/${search}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <TraceDrawer tracesUid="tempo-uid" logsServiceLabel="service_name" {...props} />
     </MemoryRouter>
   );
@@ -163,7 +163,10 @@ it('shows the trace again when the Logs tab goes away while selected', () => {
   expect(screen.getByTestId('trace-drawer-trace')).toHaveStyle({ display: 'none' });
   // Its Loki turns out unavailable after the drawer opened.
   rerender(
-    <MemoryRouter initialEntries={[`/?traceId=${TRACE}`]}>
+    <MemoryRouter
+      initialEntries={[`/?traceId=${TRACE}`]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <TraceDrawer tracesUid="tempo-uid" logsServiceLabel="service_name" />
     </MemoryRouter>
   );

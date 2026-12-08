@@ -11,7 +11,7 @@ jest.mock('../../../../api/client', () => ({
 
 function renderPanel(props?: { hideWhenEmpty?: boolean }) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <VersionsPanel namespace="ns" service="svc" hideWhenEmpty={props?.hideWhenEmpty} />
     </MemoryRouter>
   );

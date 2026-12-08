@@ -39,7 +39,7 @@ const baseResponse: NPlusOneResponse = {
 
 const renderSection = () =>
   render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <NPlusOneSection namespace="myns" service="mysvc" fromMs={1000} toMs={2000} tracesUid="tempo-uid" />
     </MemoryRouter>
   );

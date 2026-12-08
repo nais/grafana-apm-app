@@ -5,7 +5,9 @@ import { OverviewTab } from './OverviewTab';
 import { ConnectedServicesResponse, DependencySummary, HealthSummary } from '../../api/client';
 
 function render(element: React.ReactElement) {
-  return renderWithTestingLibrary(<MemoryRouter>{element}</MemoryRouter>);
+  return renderWithTestingLibrary(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{element}</MemoryRouter>
+  );
 }
 
 jest.mock('../../api/client', () => ({
