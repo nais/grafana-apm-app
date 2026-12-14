@@ -85,6 +85,8 @@ func (a *App) queryEndpoints(
 		filter     string
 		groupBy    string
 		keyExtract func(queries.PromResult) queries.EndpointSummary
+		// wrap, if set, rewrites the per-series rate vector before aggregation.
+		wrap func(vec string) string
 	}
 
 	categories := []endpointCategory{
@@ -105,12 +107,14 @@ func (a *App) queryEndpoints(
 		{
 			// Filter on rpc.method, not rpc.service: semconv v1.39.0 deprecated
 			// rpc.service and moved the service into a fully-qualified rpc.method,
-			// so newer instrumentation never sets rpc.service.
+			// so newer instrumentation never sets rpc.service. Both shapes are
+			// folded into one label before aggregation (normalizeRPCMethod).
 			name:    "grpc",
 			filter:  baseFilter + fmt.Sprintf(`, %s!=""`, a.otelCfg.Labels.RPCMethod),
-			groupBy: a.otelCfg.Labels.RPCService + ", " + a.otelCfg.Labels.RPCMethod,
+			groupBy: rpcFullMethodLabel,
+			wrap:    a.normalizeRPCMethod,
 			keyExtract: func(r queries.PromResult) queries.EndpointSummary {
-				return rpcEndpoint(r.Metric[a.otelCfg.Labels.RPCService], r.Metric[a.otelCfg.Labels.RPCMethod])
+				return rpcEndpoint(r.Metric[rpcFullMethodLabel])
 			},
 		},
 		{
@@ -189,7 +193,7 @@ func (a *App) queryEndpoints(
 		go func(c endpointCategory) {
 			defer wg.Done()
 			eps := a.queryEndpointCategory(ctx, logger, c.filter, c.groupBy,
-				callsMetric, durationBucket, rangeStr, durationUnit, to, c.keyExtract)
+				callsMetric, durationBucket, rangeStr, durationUnit, to, c.keyExtract, c.wrap)
 			ch <- categoryResult{name: c.name, endpoints: eps}
 		}(cat)
 	}
@@ -219,22 +223,34 @@ func (a *App) queryEndpoints(
 	return groups
 }
 
-// rpcEndpoint builds a gRPC endpoint from the rpc.service and rpc.method labels.
-// Pre-v1.39 semconv sets both (service "com.example.EchoService", method "Echo");
-// v1.39+ sets only a fully-qualified method ("com.example.EchoService/Echo"),
-// which is split at the last "/" so both shapes render the same.
-func rpcEndpoint(service, method string) queries.EndpointSummary {
-	if service == "" {
-		if i := strings.LastIndex(method, "/"); i > 0 && i < len(method)-1 {
-			service, method = method[:i], method[i+1:]
-		}
-	}
-	name := method
-	if service != "" {
-		name = service + "/" + method
+// rpcFullMethodLabel is the synthetic label normalizeRPCMethod folds both RPC
+// semconv shapes into.
+const rpcFullMethodLabel = "rpc_fully_qualified_method"
+
+// normalizeRPCMethod rewrites a per-series vector so pre- and post-v1.39 RPC
+// series share one fully-qualified method label. Pre-v1.39 sets rpc.service
+// ("com.example.EchoService") and a short rpc.method ("Echo"); v1.39+ sets only
+// rpc.method ("com.example.EchoService/Echo"). label_join yields
+// "com.example.EchoService/Echo" or "/com.example.EchoService/Echo" (empty
+// rpc_service) and label_replace drops the leading "/", so a service emitting
+// both shapes (e.g. mid-rollout) is summed into one endpoint, histogram buckets
+// included, instead of returning two series with the same name.
+func (a *App) normalizeRPCMethod(vec string) string {
+	return fmt.Sprintf(`label_replace(label_join(%s, "%s", "/", "%s", "%s"), "%s", "$1", "%s", "/(.*)")`,
+		vec, rpcFullMethodLabel, a.otelCfg.Labels.RPCService, a.otelCfg.Labels.RPCMethod,
+		rpcFullMethodLabel, rpcFullMethodLabel)
+}
+
+// rpcEndpoint builds a gRPC endpoint from a fully-qualified method, splitting
+// it at the last "/" into service and method. Values without a usable "/"
+// (e.g. "_OTHER") are kept whole as the method.
+func rpcEndpoint(fullMethod string) queries.EndpointSummary {
+	service, method := "", fullMethod
+	if i := strings.LastIndex(fullMethod, "/"); i > 0 && i < len(fullMethod)-1 {
+		service, method = fullMethod[:i], fullMethod[i+1:]
 	}
 	return queries.EndpointSummary{
-		SpanName:   name,
+		SpanName:   fullMethod,
 		RPCService: service,
 		RPCMethod:  method,
 	}
@@ -247,12 +263,27 @@ func (a *App) queryEndpointCategory(
 	callsMetric, durationBucket, rangeStr, durationUnit string,
 	at time.Time,
 	keyExtract func(queries.PromResult) queries.EndpointSummary,
+	wrap func(vec string) string,
 ) []queries.EndpointSummary {
-	rateQ := otelconfig.Rate(callsMetric, filter, groupBy, rangeStr)
-	errorQ := otelconfig.Rate(callsMetric, a.otelCfg.ErrorFilter(filter), groupBy, rangeStr)
-	p50Q := otelconfig.Quantile(0.50, durationBucket, filter, groupBy, a.otelCfg.Labels.Le, rangeStr)
-	p95Q := otelconfig.Quantile(0.95, durationBucket, filter, groupBy, a.otelCfg.Labels.Le, rangeStr)
-	p99Q := otelconfig.Quantile(0.99, durationBucket, filter, groupBy, a.otelCfg.Labels.Le, rangeStr)
+	rate := func(f string) string {
+		if wrap == nil {
+			return otelconfig.Rate(callsMetric, f, groupBy, rangeStr)
+		}
+		return fmt.Sprintf(`sum by (%s) (%s)`, groupBy,
+			wrap(fmt.Sprintf(`rate(%s{%s}%s)`, callsMetric, f, rangeStr)))
+	}
+	quantile := func(q float64) string {
+		if wrap == nil {
+			return otelconfig.Quantile(q, durationBucket, filter, groupBy, a.otelCfg.Labels.Le, rangeStr)
+		}
+		return fmt.Sprintf(`histogram_quantile(%.2f, sum by (%s, %s) (%s))`, q, groupBy, a.otelCfg.Labels.Le,
+			wrap(fmt.Sprintf(`rate(%s{%s}%s)`, durationBucket, filter, rangeStr)))
+	}
+	rateQ := rate(filter)
+	errorQ := rate(a.otelCfg.ErrorFilter(filter))
+	p50Q := quantile(0.50)
+	p95Q := quantile(0.95)
+	p99Q := quantile(0.99)
 
 	resultMap := a.runInstantQueries(ctx, at, []QueryJob{
 		{"rate", rateQ},

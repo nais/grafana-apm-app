@@ -242,36 +242,38 @@ func TestSafeFloat(t *testing.T) {
 
 func TestRPCEndpoint(t *testing.T) {
 	tests := []struct {
-		name, service, method       string
+		name, fullMethod            string
 		wantName, wantSvc, wantMeth string
 	}{
-		{"pre-v1.39 separate service and method", "com.example.EchoService", "Echo", "com.example.EchoService/Echo", "com.example.EchoService", "Echo"},
-		{"v1.39+ fully-qualified method", "", "com.example.EchoService/Echo", "com.example.EchoService/Echo", "com.example.EchoService", "Echo"},
-		{"fully-qualified method splits at last slash", "", "a/b.Svc/Do", "a/b.Svc/Do", "a/b.Svc", "Do"},
-		{"unrecognized method placeholder", "", "_OTHER", "_OTHER", "", "_OTHER"},
-		{"leading slash is not split", "", "/Echo", "/Echo", "", "/Echo"},
-		{"trailing slash is not split", "", "EchoService/", "EchoService/", "", "EchoService/"},
-		{"service set and method qualified keeps labels", "com.example.EchoService", "com.example.EchoService/Echo", "com.example.EchoService/com.example.EchoService/Echo", "com.example.EchoService", "com.example.EchoService/Echo"},
+		{"fully-qualified method", "com.example.EchoService/Echo", "com.example.EchoService/Echo", "com.example.EchoService", "Echo"},
+		{"splits at last slash", "a/b.Svc/Do", "a/b.Svc/Do", "a/b.Svc", "Do"},
+		{"unrecognized method placeholder", "_OTHER", "_OTHER", "", "_OTHER"},
+		{"leading slash is not split", "/Echo", "/Echo", "", "/Echo"},
+		{"trailing slash is not split", "EchoService/", "EchoService/", "", "EchoService/"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := rpcEndpoint(tt.service, tt.method)
+			got := rpcEndpoint(tt.fullMethod)
 			if got.SpanName != tt.wantName || got.RPCService != tt.wantSvc || got.RPCMethod != tt.wantMeth {
-				t.Errorf("rpcEndpoint(%q, %q) = {%q, %q, %q}, want {%q, %q, %q}",
-					tt.service, tt.method, got.SpanName, got.RPCService, got.RPCMethod,
+				t.Errorf("rpcEndpoint(%q) = {%q, %q, %q}, want {%q, %q, %q}",
+					tt.fullMethod, got.SpanName, got.RPCService, got.RPCMethod,
 					tt.wantName, tt.wantSvc, tt.wantMeth)
 			}
 		})
 	}
 }
 
-func TestHandleEndpointsGRPCFullyQualifiedMethod(t *testing.T) {
+// Pre-v1.39 (rpc_service + short rpc_method) and v1.39+ (fully-qualified
+// rpc_method only) series for the same method must be folded into one label
+// inside PromQL, before sum and histogram_quantile, so a service emitting both
+// shapes gets one endpoint with combined rate and latency.
+func TestHandleEndpointsGRPCNormalizesBothSemconvShapes(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	promSrv, captured := queryCapturingPromServer(t, map[string][]queries.PromResult{
-		`rpc_method!=""`: {
+		`label_join(`: {
 			{
-				Metric: map[string]string{"rpc_method": "com.example.EchoService/Echo"},
-				Value:  queries.NewPromValue(float64(now.Unix()), "0.5"),
+				Metric: map[string]string{rpcFullMethodLabel: "com.example.EchoService/Echo"},
+				Value:  queries.NewPromValue(float64(now.Unix()), "10"),
 			},
 		},
 	})
@@ -298,12 +300,33 @@ func TestHandleEndpointsGRPCFullyQualifiedMethod(t *testing.T) {
 		t.Fatalf("expected 1 gRPC endpoint, got %+v", groups.GRPC)
 	}
 	ep := groups.GRPC[0]
-	if ep.SpanName != "com.example.EchoService/Echo" || ep.RPCService != "com.example.EchoService" || ep.RPCMethod != "Echo" {
+	if ep.SpanName != "com.example.EchoService/Echo" || ep.RPCService != "com.example.EchoService" || ep.RPCMethod != "Echo" || ep.Rate != 10 {
 		t.Errorf("unexpected gRPC endpoint: %+v", ep)
 	}
+
+	normalize := `label_replace(label_join(rate(`
+	var grpcQueries []string
 	for _, q := range *captured {
+		if strings.Contains(q, `rpc_method!=""`) {
+			grpcQueries = append(grpcQueries, q)
+		}
 		if strings.Contains(q, `rpc_service!=""`) {
 			t.Errorf("gRPC query must not require rpc_service (deprecated in semconv v1.39.0): %s", q)
+		}
+	}
+	if len(grpcQueries) != 5 {
+		t.Fatalf("expected 5 gRPC queries (rate, error, p50, p95, p99), got %d: %v", len(grpcQueries), grpcQueries)
+	}
+	for _, q := range grpcQueries {
+		if !strings.Contains(q, normalize) || !strings.Contains(q, `"rpc_service", "rpc_method"`) {
+			t.Errorf("gRPC query must normalize labels before aggregating: %s", q)
+		}
+		if strings.HasPrefix(q, "histogram_quantile(") {
+			if !strings.Contains(q, "sum by ("+rpcFullMethodLabel+", le) ("+normalize) {
+				t.Errorf("quantile must aggregate normalized buckets by method and le: %s", q)
+			}
+		} else if !strings.HasPrefix(q, "sum by ("+rpcFullMethodLabel+") ("+normalize) {
+			t.Errorf("rate must aggregate the normalized vector by method: %s", q)
 		}
 	}
 }
