@@ -103,15 +103,14 @@ func (a *App) queryEndpoints(
 			},
 		},
 		{
+			// Filter on rpc.method, not rpc.service: semconv v1.39.0 deprecated
+			// rpc.service and moved the service into a fully-qualified rpc.method,
+			// so newer instrumentation never sets rpc.service.
 			name:    "grpc",
-			filter:  baseFilter + fmt.Sprintf(`, %s!=""`, a.otelCfg.Labels.RPCService),
+			filter:  baseFilter + fmt.Sprintf(`, %s!=""`, a.otelCfg.Labels.RPCMethod),
 			groupBy: a.otelCfg.Labels.RPCService + ", " + a.otelCfg.Labels.RPCMethod,
 			keyExtract: func(r queries.PromResult) queries.EndpointSummary {
-				return queries.EndpointSummary{
-					SpanName:   r.Metric[a.otelCfg.Labels.RPCService] + "/" + r.Metric[a.otelCfg.Labels.RPCMethod],
-					RPCService: r.Metric[a.otelCfg.Labels.RPCService],
-					RPCMethod:  r.Metric[a.otelCfg.Labels.RPCMethod],
-				}
+				return rpcEndpoint(r.Metric[a.otelCfg.Labels.RPCService], r.Metric[a.otelCfg.Labels.RPCMethod])
 			},
 		},
 		{
@@ -218,6 +217,27 @@ func (a *App) queryEndpoints(
 	}
 
 	return groups
+}
+
+// rpcEndpoint builds a gRPC endpoint from the rpc.service and rpc.method labels.
+// Pre-v1.39 semconv sets both (service "com.example.EchoService", method "Echo");
+// v1.39+ sets only a fully-qualified method ("com.example.EchoService/Echo"),
+// which is split at the last "/" so both shapes render the same.
+func rpcEndpoint(service, method string) queries.EndpointSummary {
+	if service == "" {
+		if i := strings.LastIndex(method, "/"); i > 0 && i < len(method)-1 {
+			service, method = method[:i], method[i+1:]
+		}
+	}
+	name := method
+	if service != "" {
+		name = service + "/" + method
+	}
+	return queries.EndpointSummary{
+		SpanName:   name,
+		RPCService: service,
+		RPCMethod:  method,
+	}
 }
 
 func (a *App) queryEndpointCategory(

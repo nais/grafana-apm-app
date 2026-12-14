@@ -239,3 +239,71 @@ func TestSafeFloat(t *testing.T) {
 		})
 	}
 }
+
+func TestRPCEndpoint(t *testing.T) {
+	tests := []struct {
+		name, service, method       string
+		wantName, wantSvc, wantMeth string
+	}{
+		{"pre-v1.39 separate service and method", "com.example.EchoService", "Echo", "com.example.EchoService/Echo", "com.example.EchoService", "Echo"},
+		{"v1.39+ fully-qualified method", "", "com.example.EchoService/Echo", "com.example.EchoService/Echo", "com.example.EchoService", "Echo"},
+		{"fully-qualified method splits at last slash", "", "a/b.Svc/Do", "a/b.Svc/Do", "a/b.Svc", "Do"},
+		{"unrecognized method placeholder", "", "_OTHER", "_OTHER", "", "_OTHER"},
+		{"leading slash is not split", "", "/Echo", "/Echo", "", "/Echo"},
+		{"trailing slash is not split", "", "EchoService/", "EchoService/", "", "EchoService/"},
+		{"service set and method qualified keeps labels", "com.example.EchoService", "com.example.EchoService/Echo", "com.example.EchoService/com.example.EchoService/Echo", "com.example.EchoService", "com.example.EchoService/Echo"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := rpcEndpoint(tt.service, tt.method)
+			if got.SpanName != tt.wantName || got.RPCService != tt.wantSvc || got.RPCMethod != tt.wantMeth {
+				t.Errorf("rpcEndpoint(%q, %q) = {%q, %q, %q}, want {%q, %q, %q}",
+					tt.service, tt.method, got.SpanName, got.RPCService, got.RPCMethod,
+					tt.wantName, tt.wantSvc, tt.wantMeth)
+			}
+		})
+	}
+}
+
+func TestHandleEndpointsGRPCFullyQualifiedMethod(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	promSrv, captured := queryCapturingPromServer(t, map[string][]queries.PromResult{
+		`rpc_method!=""`: {
+			{
+				Metric: map[string]string{"rpc_method": "com.example.EchoService/Echo"},
+				Value:  queries.NewPromValue(float64(now.Unix()), "0.5"),
+			},
+		},
+	})
+	defer promSrv.Close()
+
+	app := newTestApp(t, promSrv.URL, defaultCaps())
+	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf(
+		"/services/team/echo/endpoints?from=%d&to=%d",
+		now.Add(-time.Hour).Unix(), now.Unix(),
+	), nil)
+	req.SetPathValue("namespace", "team")
+	req.SetPathValue("service", "echo")
+	w := httptest.NewRecorder()
+	app.handleEndpoints(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+	var groups queries.EndpointGroups
+	if err := json.Unmarshal(w.Body.Bytes(), &groups); err != nil {
+		t.Fatal(err)
+	}
+	if len(groups.GRPC) != 1 {
+		t.Fatalf("expected 1 gRPC endpoint, got %+v", groups.GRPC)
+	}
+	ep := groups.GRPC[0]
+	if ep.SpanName != "com.example.EchoService/Echo" || ep.RPCService != "com.example.EchoService" || ep.RPCMethod != "Echo" {
+		t.Errorf("unexpected gRPC endpoint: %+v", ep)
+	}
+	for _, q := range *captured {
+		if strings.Contains(q, `rpc_service!=""`) {
+			t.Errorf("gRPC query must not require rpc_service (deprecated in semconv v1.39.0): %s", q)
+		}
+	}
+}
