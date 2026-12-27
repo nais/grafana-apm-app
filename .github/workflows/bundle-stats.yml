@@ -26,4 +26,4 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: grafana/plugin-actions/bundle-size@dfa9631cf7a2077d75d1d374935813156a770419 # ratchet:grafana/plugin-actions/bundle-size@bundle-size/v1.1.2
+      - uses: grafana/plugin-actions/bundle-size@2ff93fa50b3e5089f39aa406b1281b1009d14c0f # ratchet:grafana/plugin-actions/bundle-size@bundle-size/v1.1.3
