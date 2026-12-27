@@ -64,4 +64,5 @@ overrides:
   'i18next@<26.3.4': '>=26.3.4 <27'
   'semver@>=7.0.0 <7.8.6': '>=7.8.6 <8'
   'minimatch@>=7.0.0 <11.0.10': '>=11.0.10 <12'
-  'glob@>=13.0.5 <14.0.6': '>=14.0.6 <15'
+  # glob 10 finds no files with minimatch 11, so it moves to 14 as well.
+  'glob@>=10.0.0 <14.0.6': '>=14.0.6 <15'
