@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.27.4](https://github.com/nais/grafana-apm-app/compare/nais-apm-app-v0.27.3...nais-apm-app-v0.27.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** override vulnerable transitive npm packages ([#289](https://github.com/nais/grafana-apm-app/issues/289)) ([6c67872](https://github.com/nais/grafana-apm-app/commit/6c6787289a2b950bc87105bcd59c6532663713a3))
+* **service-map:** set the fit-to-view margin as a percentage ([#290](https://github.com/nais/grafana-apm-app/issues/290)) ([5218570](https://github.com/nais/grafana-apm-app/commit/5218570fb83a26cfd5d2e91362b7648962a1095d))
+
 ## [0.27.3](https://github.com/nais/grafana-apm-app/compare/nais-apm-app-v0.27.2...nais-apm-app-v0.27.3) (2026-12-08)
 
 
