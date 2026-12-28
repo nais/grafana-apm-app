@@ -5,6 +5,7 @@ process.env.TZ = 'UTC';
 const path = require('path');
 
 const scaffoldConfig = require('./.config/jest.config');
+const { grafanaESModules, nodeModulesToTransform } = require('./.config/jest/utils');
 
 // `react-router` is a webpack external in the real bundle (.config/bundler/externals.ts):
 // Grafana hands the plugin its single instance. Under jest there is no external, and pnpm
@@ -20,6 +21,8 @@ module.exports = {
   // Jest configuration provided by Grafana scaffolding
   ...scaffoldConfig,
   moduleNameMapper: { ...scaffoldConfig.moduleNameMapper, '^react-router$': reactRouterPath },
+  // @xyflow ships only ES modules from v13, and so do the d3 packages it loads.
+  transformIgnorePatterns: [nodeModulesToTransform([...grafanaESModules, '@xyflow', 'd3-[a-z]+'])],
   // The scaffold only matches src/**; also run the seed-generator tests (#90).
   testMatch: [...scaffoldConfig.testMatch, '<rootDir>/scripts/seed/**/*.test.{ts,tsx}'],
 };
