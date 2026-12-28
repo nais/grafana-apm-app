@@ -60,6 +60,9 @@ const nodeTypes: NodeTypes = {
   collapse: CollapseNode,
 };
 
+// Use a percentage: @xyflow/react 12 reads a plain number as a ratio, 13 reads it as pixels.
+const FIT_VIEW_OPTIONS = { padding: '12%' } as const;
+
 const defaultEdgeOptions: DefaultEdgeOptions = {
   type: 'smoothstep',
   animated: false,
@@ -225,7 +228,7 @@ function ServiceGraphInner({
   // Fit view after layout completes
   React.useEffect(() => {
     if (!loading && layoutedNodes.length > 0) {
-      const timer = setTimeout(() => fitView({ padding: 0.3, duration: 400 }), 200);
+      const timer = setTimeout(() => fitView({ ...FIT_VIEW_OPTIONS, duration: 400 }), 200);
       return () => clearTimeout(timer);
     }
     return undefined;
@@ -244,7 +247,7 @@ function ServiceGraphInner({
         defaultEdgeOptions={defaultEdgeOptions}
         onNodeClick={handleNodeClick}
         fitView
-        fitViewOptions={{ padding: 0.3 }}
+        fitViewOptions={FIT_VIEW_OPTIONS}
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
