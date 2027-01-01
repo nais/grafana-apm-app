@@ -3,7 +3,6 @@ import {
   ReactFlow,
   Controls,
   type Node,
-  type Edge,
   type NodeTypes,
   type DefaultEdgeOptions,
   MarkerType,
@@ -17,6 +16,7 @@ import { css } from '@emotion/css';
 import { ServiceNode, type ServiceNodeData } from './nodes/ServiceNode';
 import { GroupNode } from './nodes/GroupNode';
 import { CollapseNode, type CollapseNodeData } from './nodes/CollapseNode';
+import { useEdgeHints } from './useEdgeHints';
 import { useELKLayout } from './useELKLayout';
 import { computeVisibility, isCollapseId, collapseSide, DORMANT_CALLERS_ID, DORMANT_TARGETS_ID } from './graphUtils';
 
@@ -132,15 +132,7 @@ function ServiceGraphInner({
     [visibleNodes, focusNode]
   );
 
-  const rfEdges = useMemo<Edge[]>(
-    () =>
-      visibleEdges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-      })),
-    [visibleEdges]
-  );
+  const { edges: rfEdges, wrapper, hint, dismiss } = useEdgeHints(visibleEdges, visibleNodes);
 
   // Build groups if grouping is enabled
   const groups = useMemo(() => {
@@ -239,12 +231,13 @@ function ServiceGraphInner({
   }
 
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} ref={wrapper}>
       <ReactFlow
         nodes={layoutedNodes}
         edges={layoutedEdges}
         nodeTypes={nodeTypes}
         defaultEdgeOptions={defaultEdgeOptions}
+        onMoveStart={dismiss}
         onNodeClick={handleNodeClick}
         fitView
         fitViewOptions={FIT_VIEW_OPTIONS}
@@ -257,6 +250,7 @@ function ServiceGraphInner({
       >
         <Controls showInteractive={false} />
       </ReactFlow>
+      {hint}
     </div>
   );
 }
@@ -271,6 +265,7 @@ export function ServiceGraph(props: ServiceGraphProps) {
 
 const getStyles = (theme: GrafanaTheme2) => ({
   wrapper: css`
+    position: relative;
     width: 100%;
     height: 100%;
     min-height: 500px;
@@ -282,6 +277,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
       stroke: ${theme.colors.border.medium};
       stroke-width: 1;
     }
+    .react-flow__edge:focus-visible .react-flow__edge-path,
     .react-flow__edge:hover .react-flow__edge-path {
       stroke: ${theme.colors.primary.text};
       stroke-width: 2;

@@ -219,7 +219,8 @@ export function computeVisibility(
     }
     seenEdges.add(edgeKey);
 
-    vEdges.push({ id: edgeKey, source, target });
+    // A placeholder may stand for several calls. Never borrow metrics from its first member.
+    vEdges.push(source === e.source && target === e.target ? { ...e, id: edgeKey } : { id: edgeKey, source, target });
   }
 
   return { visibleNodes: vNodes, visibleEdges: vEdges };
