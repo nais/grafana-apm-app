@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ServiceGraphEdge } from './ServiceGraph';
 import { useEdgeHints } from './useEdgeHints';
 import { DORMANT_TARGETS_ID } from './graphUtils';
@@ -32,7 +32,6 @@ describe('service graph measurements', () => {
     fireEvent.mouseEnter(edge, { clientX: 35, clientY: 42 });
     expect(screen.getByRole('tooltip')).toHaveTextContent('4.2 req/s · P95: 37ms');
     fireEvent.mouseLeave(edge);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.focus(edge);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Checkout → Payments');
     fireEvent.keyDown(edge, { key: 'Escape' });
@@ -49,6 +48,53 @@ describe('service graph measurements', () => {
     fireEvent.focus(screen.getByRole('group'));
     fireEvent.click(screen.getByText('Pan'));
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows fresh keyboard measurements even when a hovered edge was replaced', () => {
+    const { rerender } = render(<Example input={[direct]} />);
+    fireEvent.mouseEnter(screen.getByRole('group'));
+    rerender(<Example input={[{ ...direct, mainStat: '8.5 req/s' }]} />);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.focus(screen.getByRole('group'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('8.5 req/s');
+  });
+
+  describe('moving between the edge and its tooltip', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('lets the pointer cross the gap, stay on the tooltip and leave it', () => {
+      render(<Example input={[direct]} />);
+      const edge = screen.getByRole('group');
+      fireEvent.mouseEnter(edge);
+      fireEvent.mouseLeave(edge);
+      act(() => jest.advanceTimersByTime(150));
+      fireEvent.mouseEnter(screen.getByRole('tooltip'));
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('4.2 req/s');
+      fireEvent.mouseLeave(screen.getByRole('tooltip'));
+      act(() => jest.advanceTimersByTime(500));
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('cancels pending dismissal on another edge and respects Escape over the tooltip', () => {
+      render(<Example input={[direct, { id: 'ba', source: 'b', target: 'a', mainStat: '1 req/s' }]} />);
+      const [a, b] = screen.getAllByRole('group');
+      fireEvent.mouseEnter(a);
+      fireEvent.mouseLeave(a);
+      fireEvent.mouseEnter(b);
+      act(() => jest.advanceTimersByTime(500));
+      const tooltip = screen.getByRole('tooltip');
+      expect(tooltip).toHaveTextContent('Payments → Checkout');
+      fireEvent.mouseLeave(b);
+      fireEvent.mouseEnter(tooltip);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
   });
 
   it.each([

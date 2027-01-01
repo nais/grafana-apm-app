@@ -15,11 +15,24 @@ export function useEdgeHints(input: ServiceGraphEdge[], nodes: ServiceGraphNode[
   const wrapper = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hint>();
   const [focus, setFocus] = useState<Hint>();
-  const active = hover ?? focus;
+  const active = [hover, focus].find((hint) => hint && input.includes(hint.edge));
+  const leaveTimer = useRef<number | undefined>(undefined);
+  const cancelLeave = useCallback(() => {
+    window.clearTimeout(leaveTimer.current);
+  }, []);
+  const leave = useCallback(() => {
+    cancelLeave();
+    // Allow the pointer to cross the gap between the edge and the portalled tooltip.
+    leaveTimer.current = window.setTimeout(() => setHover(undefined), 350);
+  }, [cancelLeave]);
+
+  useEffect(() => cancelLeave, [cancelLeave]);
+
   const dismiss = useCallback(() => {
+    cancelLeave();
     setHover(undefined);
     setFocus(undefined);
-  }, []);
+  }, [cancelLeave]);
 
   useEffect(() => {
     if (!active) {
@@ -57,8 +70,11 @@ export function useEdgeHints(input: ServiceGraphEdge[], nodes: ServiceGraphNode[
         target,
         ariaLabel: [name, ...stats].join(', '),
         domAttributes: {
-          onMouseEnter: (event: React.MouseEvent<SVGGElement>) => setHover(anchor(event.clientX, event.clientY)),
-          onMouseLeave: () => setHover(undefined),
+          onMouseEnter: (event: React.MouseEvent<SVGGElement>) => {
+            cancelLeave();
+            setHover(anchor(event.clientX, event.clientY));
+          },
+          onMouseLeave: leave,
           onFocus: (event: React.FocusEvent<SVGGElement>) => {
             const rect = event.currentTarget.getBoundingClientRect();
             setFocus(anchor(rect.left + rect.width / 2, rect.top + rect.height / 2));
@@ -67,24 +83,27 @@ export function useEdgeHints(input: ServiceGraphEdge[], nodes: ServiceGraphNode[
         },
       };
     });
-  }, [input, nodes]);
+  }, [input, nodes, cancelLeave, leave]);
 
-  const hint = active && input.includes(active.edge) && (
-    <Tooltip
-      show
-      placement="top"
-      content={
-        <div>
-          <strong>{active.name}</strong>
-          <div>{[active.edge.mainStat, active.edge.secondaryStat].filter(Boolean).join(' · ')}</div>
-        </div>
-      }
-    >
-      <span
-        aria-hidden="true"
-        style={{ position: 'absolute', left: active.left, top: active.top, pointerEvents: 'none' }}
-      />
-    </Tooltip>
+  const hint = active && (
+    <div onMouseEnter={cancelLeave} onMouseLeave={leave}>
+      <Tooltip
+        interactive
+        show
+        placement="top"
+        content={
+          <div>
+            <strong>{active.name}</strong>
+            <div>{[active.edge.mainStat, active.edge.secondaryStat].filter(Boolean).join(' · ')}</div>
+          </div>
+        }
+      >
+        <span
+          aria-hidden="true"
+          style={{ position: 'absolute', left: active.left, top: active.top, pointerEvents: 'none' }}
+        />
+      </Tooltip>
+    </div>
   );
   return { edges, wrapper, hint, dismiss };
 }
