@@ -124,6 +124,19 @@ describe('computeVisibility', () => {
     target,
   });
 
+  it('preserves direct measurements but never assigns one caller’s rate to an aggregate edge', () => {
+    const nodes = [node('api'), ...Array.from({ length: 10 }, (_, i) => node('svc' + i))];
+    const edges = nodes.slice(1).map((n, i) => ({
+      ...edge(n.id, 'api'),
+      mainStat: i + '.0 req/s',
+      secondaryStat: 'P95: 37ms',
+    }));
+    const collapsed = computeVisibility(nodes, edges, 'api', false, false);
+    expect(collapsed.visibleEdges).toContainEqual(edges[0]);
+    expect(collapsed.visibleEdges).toContainEqual(edge(DORMANT_CALLERS_ID, 'api'));
+    expect(computeVisibility(nodes, edges, 'api', true, false).visibleEdges).toEqual(edges);
+  });
+
   describe('no focus node', () => {
     it('returns all nodes and edges unchanged', () => {
       const nodes = [node('a'), node('b')];
